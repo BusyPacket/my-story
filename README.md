@@ -127,12 +127,18 @@ robocopy /MIR C:\Users\19209\my_file\code\my-story\public\media D:\backup\my-sto
 
 ### 资产存储约定
 
-资产数据按类型拆成两个文件，每个文件都是一个数组，每条一个资产：
+资产数据按类型拆成两个文件，每个文件都是一个数组，每条一个资产，用 `type` 区分：
 
-- **`src/data/asset/items.json`**：物品（`type: "item"`），有实际价值的实物（电脑、自行车等），按日均费用排序展示
-- **`src/data/asset/memberships.json`**：订阅（`type: "membership"`），周期性付费服务（iCloud、话费卡等），统一折算成月均费用
+| 文件                              | `type`       | 内容                                                               |
+| --------------------------------- | ------------ | ------------------------------------------------------------------ |
+| `src/data/asset/items.json`       | `item`       | 物品：有实际价值的实物（电脑、自行车等），按日均费用排序展示       |
+| `src/data/asset/memberships.json` | `membership` | 订阅：周期性付费服务或一次性买断（iCloud、话费卡、软件终身授权等） |
 
-**物品字段**：
+#### 物品（`items.json`）
+
+物品按「日均费用 = 总价 ÷ 已使用天数」排序，日均越低说明用得越划算。
+
+**字段**：
 
 | 字段              | 说明                                                                                                 |
 | ----------------- | ---------------------------------------------------------------------------------------------------- |
@@ -197,18 +203,6 @@ robocopy /MIR C:\Users\19209\my_file\code\my-story\public\media D:\backup\my-sto
 | `price` | 转卖所得金额 |
 | `date`  | 转卖日期     |
 
-**订阅字段**：
-
-| 字段    | 说明                           |
-| ------- | ------------------------------ |
-| `id`    | 唯一标识                       |
-| `type`  | `membership`                   |
-| `name`  | 名称                           |
-| `tag`   | 分类标签（可选）               |
-| `notes` | 备注（可选）                   |
-| `cycle` | 计费周期：`monthly` / `yearly` |
-| `price` | 金额                           |
-
 **示例**（一台带配件与转卖记录的笔记本）：
 
 ```json
@@ -226,6 +220,65 @@ robocopy /MIR C:\Users\19209\my_file\code\my-story\public\media D:\backup\my-sto
 ```
 
 **故事关联资产**：在事件里写 `assets` 字段（id 列表），故事详情页会在正文下方自动展示对应的物品卡片，例如 `"assets": ["xiaofeng-rs3000"]`。
+
+#### 订阅（`memberships.json`）
+
+用于周期性付费服务（如订阅会员、电话卡）和一次性买断（如软件终身授权），页面统一折算成月均费用后排序展示。
+
+**字段**：
+
+| 字段    | 说明                                         |
+| ------- | -------------------------------------------- |
+| `id`    | 唯一标识                                     |
+| `type`  | `membership`                                 |
+| `name`  | 名称                                         |
+| `tag`   | 分类标签（可选，如：订阅、电话卡、买断）     |
+| `notes` | 备注（可选）                                 |
+| `cycle` | 计费周期（必填），取值见下方「计费周期取值」 |
+| `price` | 金额                                         |
+
+**计费周期（`cycle`）取值**：
+
+| 值         | 展示文案 | 月均折算        | 说明                     |
+| ---------- | -------- | --------------- | ------------------------ |
+| `monthly`  | 每月     | 等于 `price`    | 按月续费，如 iCloud 订阅 |
+| `yearly`   | 每年     | `price` / 12    | 按年续费，如淘宝 88VIP   |
+| `lifetime` | 一次性   | 0（不计入月均） | 终身买断，如软件终身授权 |
+
+`lifetime`（终身买断）只记一次支出，不计入页面顶部的「订阅月均支出」合计；卡片上显示「一次性 ¥xx.xx / 终身买断」，排序时月均按 0 计，排在最后。
+
+**示例**（三种计费周期各一条）：
+
+```json
+[
+  {
+    "id": "icloud",
+    "type": "membership",
+    "name": "iCloud 订阅",
+    "tag": "订阅",
+    "notes": "iCloud 50GB套餐",
+    "cycle": "monthly",
+    "price": 6.0
+  },
+  {
+    "id": "taobao-88vip",
+    "type": "membership",
+    "name": "淘宝88VIP",
+    "tag": "VIP",
+    "cycle": "yearly",
+    "price": 88.0
+  },
+  {
+    "id": "siyuan-features-lifetime",
+    "type": "membership",
+    "name": "思源笔记（功能特性）",
+    "tag": "买断",
+    "notes": "终身授权",
+    "cycle": "lifetime",
+    "price": 80.0
+  }
+]
+```
 
 ## Project command
 
