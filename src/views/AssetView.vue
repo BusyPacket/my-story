@@ -89,7 +89,7 @@ function formatPrice(value: number): string {
 }
 
 function cycleLabel(cycle: AssetMembership['cycle']): string {
-  return cycle === 'monthly' ? '每月' : '每年'
+  return { monthly: '每月', yearly: '每年', lifetime: '一次性' }[cycle]
 }
 
 function maskPhone(text: string): string {
@@ -191,7 +191,8 @@ function maskPhone(text: string): string {
           </div>
           <div class="member-card__cost">
             <span class="member-card__cycle">{{ cycleLabel(member.cycle) }} {{ formatPrice(member.price) }}</span>
-            <span class="member-card__monthly">月均 {{ formatPrice(member.monthlyCost) }}</span>
+            <span v-if="member.cycle === 'lifetime'" class="member-card__monthly">终身买断</span>
+            <span v-else class="member-card__monthly">月均 {{ formatPrice(member.monthlyCost) }}</span>
           </div>
         </li>
       </ul>

@@ -74,6 +74,8 @@ export type AssetPart = Omit<AssetItem, 'price'> & {
   quantity?: number
 }
 
+export type MembershipCycle = 'monthly' | 'yearly' | 'lifetime'
+
 export type AssetMembership = {
   id: string
   type: 'membership'
@@ -81,7 +83,8 @@ export type AssetMembership = {
   /** 分类标签（如：订阅、电话卡） */
   tag?: string
   notes?: string
-  cycle: 'monthly' | 'yearly'
+  /** 计费周期，`lifetime` 为一次性终身买断，不参与月均折算 */
+  cycle: MembershipCycle
   price: number
 }
 
@@ -240,13 +243,14 @@ export function itemCardById(id: string): ItemCardData | undefined {
   return asset && asset.type === 'item' ? toItemCard(asset) : undefined
 }
 
-/** 订阅：统一折算成月均费用，方便横向比较 */
+/** 订阅：统一折算成月均费用，方便横向比较；终身买断为一次性支出，月均记 0 */
 export const memberCards = computed<MembershipWithMonthly[]>(() =>
   assets
     .filter((asset): asset is AssetMembership => asset.type === 'membership')
     .map((asset) => ({
       ...asset,
-      monthlyCost: asset.cycle === 'yearly' ? asset.price / 12 : asset.price,
+      monthlyCost:
+        asset.cycle === 'yearly' ? asset.price / 12 : asset.cycle === 'lifetime' ? 0 : asset.price,
     }))
     .sort((a, b) => b.monthlyCost - a.monthlyCost),
 )
