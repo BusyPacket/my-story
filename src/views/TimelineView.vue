@@ -247,6 +247,9 @@ function onVideoError(event: Event): void {
                   <span class="timeline__badge" :class="`timeline__badge--${story.type}`">
                     {{ typeMeta[story.type].icon }} {{ typeMeta[story.type].label }}
                   </span>
+                  <span v-if="story.assets?.length" class="timeline__badge timeline__badge--assets">
+                    🔗 关联 {{ story.assets.length }} 个资产
+                  </span>
                 </div>
                 <h2 class="timeline__title">
                   <RouterLink :to="`/story/${story.id}`" class="timeline__title-link">
@@ -574,6 +577,11 @@ function onVideoError(event: Event): void {
 .timeline__badge--annual {
   background: var(--annual-badge-bg);
   color: var(--annual-badge-text);
+}
+
+.timeline__badge--assets {
+  background: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
 }
 
 .timeline__title {
